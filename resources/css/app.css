@@ -237,3 +237,51 @@ body {
 .project-tech-stack {
     border-top: 1px solid var(--border);
 }
+
+/* Contact page */
+
+.contact-card {
+    background: var(--card-bg);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+}
+
+.contact-link {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.contact-link:hover .contact-link-label {
+    text-decoration: underline;
+}
+
+.contact-link-icon {
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.contact-link-label {
+    display: block;
+    font-weight: 600;
+}
+
+.contact-link-hint {
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+/*
+ * Honeypot field: moved off screen instead of display: none, because some bots skip fields
+ * that are display: none. People never see it; bots that fill it in are ignored.
+ */
+.contact-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
