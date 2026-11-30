@@ -1,6 +1,6 @@
 # Career Page Roadmap
 
-> **Resume here:** Phase 5 — Polish (IN PROGRESS). Responsive polish is done (branch `phase-5-responsive`). Next: pick the next open Phase 5 item with the user (contact page, VM database port forward, or deployment), on a new branch from an up-to-date `master`.
+> **Resume here:** Phase 5 — Polish (IN PROGRESS). Contact page is done (branch `phase-5-contact`). Next: pick the next open Phase 5 item with the user (VM database port forward, small cleanups listed under "Contact page", or deployment), on a new branch from an up-to-date `master`.
 
 **Status legend:** `TODO` · `IN PROGRESS` · `DONE`
 
@@ -133,8 +133,21 @@ One branch per item (or small group of items), each with pause → review → me
 - [x] Responsive polish (branch `phase-5-responsive`): columns sit side by side only from 992px (`col-lg-*`), so tablets get the stacked layout and the sidebar is sticky whenever there are two columns. The page uses `container` (lines up with the navbar). The right column shares one `max-width: 720px` (`.home-content`). On phones: badge gap `0.75rem` (`1.5rem` from 576px), card padding `p-3 p-sm-4`, and the intro's job title is hidden while stacked (the sidebar shows it). Card hover lift only on `@media (hover: hover)`. Tested in `ResponsiveLayoutTest`.
   - Tip: check widths with headless Edge by loading the page in an `<iframe>` of the target width. Headless Edge has a minimum window width, so `--window-size=375,...` alone gives a wrong, cropped phone view.
   - Not changed: at 1024px the name wraps onto two lines in the sidebar (reads fine).
-- [ ] Contact page
+- [x] Contact page (branch `phase-5-contact`): `/contact` (linked from the navbar) has a name / email / message form plus LinkedIn, GitHub and Résumé links. **Form, email only, no database** (decided: links-only was rejected because a visible `mailto:` gets scraped by spam bots). The profile email is never shown on the page.
+  - Flow: `ContactController::show()` displays the page; `send()` handles the POST. `ContactMessageRequest` validates (name ≤ 100, email, message 10–5000 characters) and checks the hidden honeypot field `website`; a filled honeypot gets a fake "thanks" and nothing is sent. `ContactMessageMail` is a plain-text email to the profile's email, with the visitor as Reply-To. After sending, the page redirects back (so F5 doesn't resend).
+  - Spam guards: honeypot + named rate limiter `contact` (5 submissions per 10 minutes per IP, then HTTP 429) in `AppServiceProvider::configureRateLimiting()`, applied with `throttle:contact` on the POST route only. Failed validation counts toward the limit.
+  - Views: `contact/index`, `contact/partials/form`, `contact/partials/links`, `<x-contact-link>`, `<x-icons.file-text />`, and the email body `mail/contact-message` (uses `{!! !!}` on purpose: it is plain text. Switch back to `{{ }}` if the email ever becomes HTML).
+  - Tested in `ContactPageTest` (19 tests: page, hidden email, links, SEO, send + Reply-To, every validation error, honeypot, rate limit, mail server failure, unseeded database, email text).
+  - Locally `MAIL_MAILER=log`, so messages only appear in `storage/logs/laravel.log`.
+  - **Before deployment (also listed under Deployment):** set a real mail service in the production `.env` and a real `MAIL_FROM_ADDRESS` on the domain (the `hello@example.com` template value is a placeholder).
+  - Possible small follow-ups (none are bugs):
+    - [ ] `PersonalInfo::query()->first()` is written in three places (`HomeController::findProfile()`, `ContactController::show()`, `ContactController::findRecipientEmail()`). Move it into one model method such as `PersonalInfo::current()`.
+    - [ ] Custom `resources/views/errors/429.blade.php`: visitors who hit the rate limit currently see Laravel's plain default page without the navbar.
+    - [ ] The honeypot field name `website` is written in two files (`ContactMessageRequest::HONEYPOT_FIELD` and `form.blade.php`). Rename both together.
+    - [ ] `ContactMessageRequest` accessors use `->trim()`, which Laravel's `TrimStrings` middleware already does. Harmless; could be removed.
 - [x] SEO meta tags (branch `phase-5-seo-and-photo`): title is "Name — Job title", plus meta description (summary cut to 160 characters), canonical URL, Open Graph + Twitter card, and JSON-LD `Person`. `HomeController::buildSeoTags()` prepares the values, `<x-seo-meta>` prints them, the layout has an `@yield('meta')` slot. Tested in `SeoMetaTest`.
   - Note for deployment: set `APP_URL` to the real domain. After going live, check link previews with LinkedIn's Post Inspector and the JSON-LD with Google's Rich Results Test (neither works on `localhost`).
 - [ ] Deployment
+  - Contact form mail: set `MAIL_MAILER` plus its credentials (SMTP, or a Resend / Postmark key) and `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` in the production `.env`. Without this, messages only go to the log. Send a real test message after deploying and check that Reply works.
+  - Rate limit behind a proxy: the contact limiter uses `$request->ip()`. If the host puts a proxy or load balancer in front of the app, configure trusted proxies (`trustProxies(...)` in `bootstrap/app.php`), otherwise every visitor shares one IP and the whole site is limited to 5 messages per 10 minutes.
   - Note: BioWeb hard-coded its skills in `src/data/Skills.ts` because its Azure SQL database had slow cold starts (the "Database cold start detected…" messages in `About.tsx`). This site renders on the server, so a sleeping database would delay the whole page. Use a database that doesn't sleep, or cache the home page data with Laravel's cache (`Cache::remember`). Keep the database as the single source of truth (no hard-coded copy like `Skills.ts`).

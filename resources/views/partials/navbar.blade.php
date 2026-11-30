@@ -32,6 +32,10 @@
                     </a>
                 </li>
 
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('contact') }}">Contact</a>
+                </li>
+
                 <li class="nav-item dropdown">
                     <button
                         class="nav-link dropdown-toggle"
